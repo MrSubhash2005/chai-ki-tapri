@@ -1,0 +1,21 @@
+{
+  "name": "Chai Ki Tapri",
+  "short_name": "Tapri",
+  "description": "Ek chai. Ek gaana. Aur thoda sa sukoon.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#120A06",
+  "theme_color": "#120A06",
+  "icons": [
+    {
+      "src": "/scenes/main-tapri.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "/scenes/main-tapri.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
