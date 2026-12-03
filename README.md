@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # ☕ CHAI KI TAPRI (चाय की टपरी)
 > *"Ek chai. Ek gaana. Aur thoda sa sukoon."*
 
@@ -76,3 +77,7 @@ npm run build
 - [AI Model Integration](docs/AI.md)
 - [Testing Guide](docs/TESTING.md)
 - [Future Updates & Extensibility](docs/FUTURE_UPDATES.md)
+=======
+# chai-ki-tapri
+A chai-inspired music and ambience platform for time pass.
+>>>>>>> 5b3246c8c200ba53e04a8fa36aeb046b4976bcdc
