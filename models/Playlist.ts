@@ -9,6 +9,8 @@ export interface IPlaylist extends Document {
   songIds: string[];
   order: number;
   active: boolean;
+  isPublic: boolean;
+  featured: boolean;
 }
 
 const PlaylistSchema: Schema = new Schema(
@@ -17,10 +19,12 @@ const PlaylistSchema: Schema = new Schema(
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
     displayNameHindi: { type: String, default: "" },
     description: { type: String, default: "" },
-    coverImage: { type: String },
+    coverImage: { type: String, default: "/scenes/main-tapri.jpg" },
     songIds: [{ type: String }],
     order: { type: Number, default: 0 },
-    active: { type: Boolean, default: true },
+    active: { type: Boolean, default: true, index: true },
+    isPublic: { type: Boolean, default: true, index: true },
+    featured: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

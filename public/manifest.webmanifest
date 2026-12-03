@@ -8,14 +8,14 @@
   "theme_color": "#120A06",
   "icons": [
     {
-      "src": "/scenes/main-tapri.jpg",
+      "src": "/branding/tapri-icon.png",
       "sizes": "192x192",
-      "type": "image/jpeg"
+      "type": "image/png"
     },
     {
-      "src": "/scenes/main-tapri.jpg",
+      "src": "/branding/tapri-logo.png",
       "sizes": "512x512",
-      "type": "image/jpeg"
+      "type": "image/png"
     }
   ]
 }

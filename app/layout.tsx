@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Noto_Serif_Devanagari } from "next/font/google";
 import "./globals.css";
+import { TapriRepository } from "@/lib/db/repository";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -15,53 +16,70 @@ const notoSerifDevanagari = Noto_Serif_Devanagari({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
-  title: "CHAI KI TAPRI ☕ | Ek chai. Ek gaana. Aur thoda sa sukoon.",
-  description:
-    "An immersive Indian digital chai-stall music experience. Listen to handpicked retro, romantic, and sukoon tracks amidst steaming chai, warm glowing bulb, falling rain, and vintage radio.",
-  keywords: [
-    "Chai Ki Tapri",
-    "Indian Chai stall",
-    "Retro Indian music",
-    "Old Hindi songs radio",
-    "Chai and rain",
-    "Desi vibes sukoon",
-    "Virtual cafe",
-    "Lofi Hindi",
-  ],
-  authors: [{ name: "Chai Ki Tapri Team" }],
-  creator: "Chai Ki Tapri",
-  openGraph: {
-    type: "website",
-    locale: "en_IN",
-    url: "https://chaikitapri.in",
-    siteName: "Chai Ki Tapri",
-    title: "CHAI KI TAPRI ☕ | Ek chai. Ek gaana. Aur thoda sa sukoon.",
-    description:
-      "Enter the digital Indian chai tapri: turn on the old radio, hear the rain, watch the kettle steam, and immerse yourself in nostalgic music.",
-    images: [
-      {
-        url: "/scenes/main-tapri.jpg",
-        width: 1200,
-        height: 675,
-        alt: "Chai Ki Tapri Ambience",
-      },
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  let settings: any = null;
+  try {
+    settings = await TapriRepository.getSettings();
+  } catch {
+    settings = null;
+  }
+
+  const siteName = settings?.siteName || "CHAI KI TAPRI";
+  const tagline = settings?.tagline || "Ek chai. Ek gaana. Aur thoda sa sukoon.";
+  const title = settings?.seo?.title || `${siteName} ☕ | ${tagline}`;
+  const description =
+    settings?.seo?.description ||
+    "An immersive Indian digital chai-stall music experience. Listen to handpicked retro, romantic, and sukoon tracks amidst steaming chai, warm glowing bulb, falling rain, and vintage radio.";
+  const ogImage = settings?.seo?.ogImageUrl || "/scenes/main-tapri.jpg";
+  const favicon = settings?.branding?.faviconUrl || "/favicon.ico";
+
+  return {
+    metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
+    title,
+    description,
+    keywords: [
+      "Chai Ki Tapri",
+      "Indian Chai stall",
+      "Retro Indian music",
+      "Old Hindi songs radio",
+      "Chai and rain",
+      "Desi vibes sukoon",
+      "Virtual cafe",
+      "Lofi Hindi",
     ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "CHAI KI TAPRI ☕ | Ek chai. Ek gaana. Aur thoda sa sukoon.",
-    description:
-      "Enter the digital Indian chai tapri: turn on the old radio, hear the rain, and immerse yourself in nostalgic music.",
-    images: ["/scenes/main-tapri.jpg"],
-  },
-  manifest: "/manifest.webmanifest",
-  icons: {
-    icon: "/favicon.ico",
-    apple: "/apple-touch-icon.png",
-  },
-};
+    authors: [{ name: settings?.developer?.name || "Chai Ki Tapri Team" }],
+    creator: siteName,
+    openGraph: {
+      type: "website",
+      locale: "en_IN",
+      url: process.env.NEXT_PUBLIC_APP_URL || "https://chaikitapri.in",
+      siteName,
+      title,
+      description,
+      images: [
+        {
+          url: ogImage,
+          width: 1200,
+          height: 675,
+          alt: `${siteName} Ambience`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImage],
+    },
+    manifest: "/manifest.webmanifest",
+    icons: {
+      icon: favicon,
+      apple: "/apple-touch-icon.png",
+    },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#120A06",

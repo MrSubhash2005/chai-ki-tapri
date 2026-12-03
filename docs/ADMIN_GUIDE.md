@@ -2,44 +2,31 @@
 
 ## Accessing the Admin Control Room
 
-1. Navigate to `/admin` in your browser.
-2. Log in using your admin credentials:
-   - Default local demo credentials:
-     - **Email**: `admin@chaikitapri.in`
-     - **Password**: `Tapri@2026`
-   - To create or update an admin in MongoDB Atlas, run:
-     ```bash
-     npm run create-admin <email> <password> <name>
-     ```
+1. Clicking **Admin** (settings icon) on the homepage navigates to `/admin`.
+2. Unauthenticated requests are automatically redirected to `/admin/login`.
+3. Sign in with your MongoDB-stored **Username or Email** and **Password**.
+4. To initialize or reset an admin account in MongoDB, run:
+   ```bash
+   npm run create-admin
+   ```
 
 ---
 
-## Adding a New Song (The 1-Click AI Flow)
+## Admin Dashboard Sections (16 Modules)
 
-1. In the admin dashboard, click **Add Song with AI** (or the sidebar `Add Song` button).
-2. Paste any valid **YouTube** URL (watch, shorts, or youtu.be) or **Spotify Track** URL.
-3. Click **Analyze Song**:
-   - The system detects the platform automatically.
-   - Official metadata (title, singer, thumbnail) is retrieved.
-   - The AI classifier suggests moods, era, energy level, recommended tapri scene, tags, and custom shayari.
-4. **Edit Anything**: You can review and tweak any field, add or remove mood badges, or refine the shayari.
-5. Click **Approve & Save Song**:
-   - The song is saved immediately to MongoDB.
-   - It is instantly live on the website! **No rebuild, no code push, and no redeployment required.**
-
----
-
-## Managing Existing Songs
-
-- **Search & Filter**: Search by title, artist, or tag. Filter by mood (Baarish, 2 AM, Romantic, etc.) or status.
-- **Toggle Visibility**: Toggle between `Active` (visible to visitors) and `Draft` (hidden).
-- **Edit Song**: Click the pencil icon to update metadata or assigned scene.
-- **Delete Song**: Click the trash icon to remove a song with confirmation.
-
----
-
-## Reviewing Visitor Suggestions
-
-- Visitors can submit song suggestions from the home page.
-- Open the **Suggestions** tab in `/admin`.
-- Review suggestions and click **Analyze & Add** to import them into the catalogue seamlessly.
+1. **Overview**: Live MongoDB statistics (songs, active/inactive counts, playlists, moods, scenes, Shayari, pending suggestions, unread feedback, recently added songs).
+2. **Songs**: Search, filter by mood/scene/status, pagination, inline YouTube/Spotify preview, feature toggle, publish/draft toggle, edit, delete, and bulk operations (publish, draft, assign mood, delete).
+3. **Add Song (AI)**: Paste a YouTube or Spotify track URL → auto-detect source & fetch metadata → AI suggests moods, era, language, scene, tags, and Shayari → edit/upload custom artwork → approve & save to MongoDB.
+4. **Playlists**: Create playlists, edit names/descriptions, upload cover artwork, assign/remove songs, toggle public/private and featured status.
+5. **Moods**: Add/edit/delete dynamic moods, upload mood icons, set display order, and toggle visibility on the homepage.
+6. **Scenes**: Manage all 8 Tapri scenes (Main Tapri, Baarish Tapri, 2 AM Tapri, 90s Retro, Romantic Shaam, Desi Vibes, Yaadein, Morning Tapri), upload backgrounds, and configure lighting/rain/steam.
+7. **Shayari**: Add/edit/delete Shayari, schedule daily Shayari by date, assign moods, and generate AI suggestions (attributed to `— Chai Ki Tapri AI`).
+8. **Artwork & Media**: Upload validated PNG/JPG/WEBP/SVG/ICO assets (max 5MB), copy asset URLs, or remove unused files.
+9. **Song Suggestions**: Review visitor song requests, analyze & add directly, approve/reject, or delete.
+10. **Feedback**: Review "Chai Pe Charcha" ratings and messages, mark as reviewed, or delete.
+11. **Branding**: Update desktop/mobile/footer logos, favicon, website title, tagline, theme colors, SEO metadata, developer profile, and social links.
+12. **Admin Profile**: Update display name, username, email, bio, change password (with session invalidation), or logout from all sessions.
+13. **Website Settings**: Toggle maintenance mode, homepage featured title, default scene/mood, default music & ambient volumes, and contact details.
+14. **Database & Health**: Monitor MongoDB connection state, database name, ping latency, last check timestamp, and live collection counts.
+15. **Activity Logs**: Audit trail of admin logins, failed attempts, catalog edits, and branding updates.
+16. **Logout**: Securely terminates the admin session cookie.

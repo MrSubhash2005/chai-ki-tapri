@@ -6,6 +6,8 @@ export interface IShayari extends Document {
   poet: string;
   moodSlug?: string;
   isDaily: boolean;
+  scheduledDate?: string;
+  isAiGenerated: boolean;
   active: boolean;
   order: number;
 }
@@ -17,6 +19,8 @@ const ShayariSchema: Schema = new Schema(
     poet: { type: String, default: "— Chai Ki Tapri", trim: true },
     moodSlug: { type: String, default: "all", index: true },
     isDaily: { type: Boolean, default: false },
+    scheduledDate: { type: String, default: "", index: true },
+    isAiGenerated: { type: Boolean, default: false },
     active: { type: Boolean, default: true, index: true },
     order: { type: Number, default: 0 },
   },

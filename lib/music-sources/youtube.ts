@@ -39,7 +39,7 @@ export class YouTubeAdapter implements MusicSourceAdapter {
   }
 
   getEmbedUrl(sourceId: string): string {
-    return `https://www.youtube.com/embed/${sourceId}?enablejsapi=1&autoplay=1&origin=${
+    return `https://www.youtube.com/embed/${sourceId}?enablejsapi=1&autoplay=0&origin=${
       encodeURIComponent(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000")
     }`;
   }

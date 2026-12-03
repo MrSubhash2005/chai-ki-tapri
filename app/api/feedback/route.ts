@@ -1,30 +1,47 @@
 import { NextRequest, NextResponse } from "next/server";
 import { TapriRepository } from "@/lib/db/repository";
-import { getAdminSession } from "@/lib/auth/jwt";
+import { requireAdminSession } from "@/lib/auth/jwt";
+import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import { isValidEmail, sanitizeString } from "@/lib/validation/schemas";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const ip = getClientIp(req.headers);
+    const rate = checkRateLimit("public_feedback", ip, 5, 10 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { success: false, error: "Too many submissions. Please wait a few minutes." },
+        { status: 429 }
+      );
+    }
 
-    if (!body.message || body.message.trim().length === 0) {
+    const body = await req.json();
+    const message = sanitizeString(body.message, 1000);
+    const name = sanitizeString(body.name, 100) || "टपरी यार";
+    const email = sanitizeString(body.email, 150);
+    const rating = Math.min(5, Math.max(1, Number(body.rating) || 5));
+
+    if (!message) {
       return NextResponse.json(
         { success: false, error: "कृपया अपना संदेश लिखें (Message is required)" },
         { status: 400 }
       );
     }
 
-    if (body.message.length > 1000) {
+    if (email && !isValidEmail(email)) {
       return NextResponse.json(
-        { success: false, error: "संदेश बहुत लंबा है (Message too long, max 1000 chars)" },
+        { success: false, error: "Invalid email address format." },
         { status: 400 }
       );
     }
 
     const saved = await TapriRepository.createFeedback({
-      name: body.name?.slice(0, 100) || "टपरी यार",
-      email: body.email?.slice(0, 150) || "",
-      rating: Number(body.rating) || 5,
-      message: body.message.trim(),
+      name,
+      email,
+      rating,
+      message,
     });
 
     return NextResponse.json(
@@ -37,7 +54,7 @@ export async function POST(req: NextRequest) {
     );
   } catch (error: any) {
     return NextResponse.json(
-      { success: false, error: "Failed to submit feedback" },
+      { success: false, error: error?.message || "Failed to submit feedback" },
       { status: 500 }
     );
   }
@@ -45,14 +62,15 @@ export async function POST(req: NextRequest) {
 
 export async function GET() {
   try {
-    const admin = await getAdminSession();
-    if (!admin) {
-      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    }
+    const { errorResponse } = await requireAdminSession();
+    if (errorResponse) return errorResponse;
 
     const items = await TapriRepository.getFeedback();
     return NextResponse.json({ success: true, count: items.length, feedback: items });
   } catch (e: any) {
-    return NextResponse.json({ success: false, error: e.message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: e?.message || "Failed to fetch feedback" },
+      { status: 500 }
+    );
   }
 }

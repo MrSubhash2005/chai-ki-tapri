@@ -1,17 +1,20 @@
 import { NextResponse } from "next/server";
 import { TapriRepository } from "@/lib/db/repository";
-import { getAdminSession } from "@/lib/auth/jwt";
+import { requireAdminSession } from "@/lib/auth/jwt";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const admin = await getAdminSession();
-    if (!admin) {
-      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    }
+    const { errorResponse } = await requireAdminSession();
+    if (errorResponse) return errorResponse;
 
     const stats = await TapriRepository.getStats();
     return NextResponse.json({ success: true, stats });
   } catch (e: any) {
-    return NextResponse.json({ success: false, error: e.message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: e?.message || "Failed to fetch dashboard stats." },
+      { status: 500 }
+    );
   }
 }

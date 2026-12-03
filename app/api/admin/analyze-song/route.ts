@@ -1,17 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/auth/jwt";
+import { requireAdminSession } from "@/lib/auth/jwt";
 import { detectAndGetAdapter } from "@/lib/music-sources";
 import { analyzeSongWithAI } from "@/lib/ai/classifier";
 
 export async function POST(req: NextRequest) {
   try {
-    const admin = await getAdminSession();
-    if (!admin) {
-      return NextResponse.json(
-        { success: false, error: "Unauthorized. Admin session required." },
-        { status: 401 }
-      );
-    }
+    const { errorResponse } = await requireAdminSession();
+    if (errorResponse) return errorResponse;
 
     const { url } = await req.json();
     if (!url || typeof url !== "string") {
@@ -21,21 +16,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 1. Identify platform & adapter
     const adapter = detectAndGetAdapter(url);
     const platform = adapter.sourceType;
-
-    // 2. Fetch metadata from official sources
     const metadata = await adapter.getMetadata(url);
 
-    // 3. AI classification & suggestions
     const aiAnalysis = await analyzeSongWithAI({
       title: metadata.title,
       artist: metadata.artist,
       album: metadata.album,
     });
 
-    // 4. Map suggested moods to slugs
     const suggestedMoodSlugs = aiAnalysis.moods.map((m) => m.name.toLowerCase());
     if (!suggestedMoodSlugs.includes("all")) {
       suggestedMoodSlugs.unshift("all");

@@ -1,42 +1,41 @@
-# 🚀 Vercel & GitHub Deployment Guide
+# 🚀 GitHub & Vercel Pre-Deployment & Deployment Guide
 
-Deploying **Chai Ki Tapri** to GitHub and Vercel takes less than 3 minutes.
-
----
-
-## 1. Push to GitHub
-
-1. Initialize git (if not already done) and commit all files:
+## 1. Pre-Deployment Checklist
+1. **Git Hygiene**: Ensure `.env.local` and `/uploads/*` (except `.gitkeep`) are excluded in `.gitignore`. Never commit secrets or MongoDB URIs.
+2. **Database Ready (MongoDB Atlas)**:
+   - Cluster created, database user configured (Read/Write).
+   - Network Access allows Vercel (`0.0.0.0/0`).
+   - Run `npm run seed` to populate moods, all 8 scenes, playlists, Shayari, and default branding/settings.
+   - Note: You may start with an **empty `songs` collection**; the homepage renders a clean empty-library state until you add songs in `/admin`.
+3. **Admin Account Created**:
+   - Run `npm run create-admin` against your MongoDB Atlas URI to create your initial superadmin account.
+4. **Build & Test Locally**:
    ```bash
-   git init
-   git add .
-   git commit -m "feat: complete production-ready Chai Ki Tapri"
-   ```
-2. Create a new repository on [GitHub](https://github.com/new).
-3. Push to your repository:
-   ```bash
-   git remote add origin https://github.com/<your-username>/chai-ki-tapri.git
-   git branch -M main
-   git push -u origin main
+   npx tsc --noEmit
+   npm run lint
+   npm run test
+   npm run build
    ```
 
 ---
 
-## 2. Deploy on Vercel
+## 2. Vercel Environment Variables
+Add these in **Vercel Project Settings → Environment Variables** (for Production & Preview):
+- `MONGODB_URI` = `mongodb+srv://<username>:<password>@<cluster>.mongodb.net/chai-ki-tapri?retryWrites=true&w=majority`
+- `AUTH_SECRET` = `<random-32+-char-secret>` (`openssl rand -hex 32`)
+- `NEXT_PUBLIC_APP_URL` = `https://your-production-domain.vercel.app`
+- `AI_PROVIDER` = `gemini` (optional)
+- `GEMINI_API_KEY` = `<your-gemini-key>` (optional)
+- `OPENAI_API_KEY` = `<your-openai-key>` (optional)
+- `BLOB_READ_WRITE_TOKEN` = `<your-vercel-blob-token>` (recommended on Vercel for persistent runtime logo/artwork uploads)
 
-1. Log into [Vercel](https://vercel.com) and click **Add New** → **Project**.
-2. Select your `chai-ki-tapri` repository.
-3. In **Environment Variables**, add:
-   - `NEXT_PUBLIC_APP_URL` = `https://your-domain.vercel.app`
-   - `MONGODB_URI` = `mongodb+srv://...`
-   - `AUTH_SECRET` = `<random-32-char-secret>`
-   - `ADMIN_EMAIL` = `admin@chaikitapri.in`
-   - `ADMIN_PASSWORD` = `<secure-password>`
-   - `AI_PROVIDER` = `gemini`
-   - `GEMINI_API_KEY` = `<your-gemini-key>`
-4. Click **Deploy**.
-5. Once deployed, run your seed script against MongoDB Atlas:
-   ```bash
-   npm run seed
-   ```
-6. Your tapri is live worldwide! ☕
+---
+
+## 3. Post-Deployment Verification Steps
+1. Open `https://your-domain.vercel.app/` — verify branding, moods, scenes, Shayari, and empty-library or active song state.
+2. Open `https://your-domain.vercel.app/admin` — verify redirect to `/admin/login`.
+3. Sign in with your MongoDB admin credentials.
+4. Open **Database & Health** — confirm `CONNECTED` status, database name, and collection counts.
+5. Add a YouTube or Spotify song in **Add Song (AI)** → approve & save → reload `/` and confirm the new song appears immediately without redeployment.
+6. Test playback: confirm songs do **not** autoplay on page load, start only when Play is clicked, and display the live interactive playline.
+7. Test **Logout** and confirm `/admin` redirects back to `/admin/login`.

@@ -8,8 +8,7 @@ import {
   Check,
   AlertCircle,
   Loader2,
-  Radio,
-  Image as ImageIcon,
+  Upload,
 } from "lucide-react";
 
 interface AddSongModalProps {
@@ -18,6 +17,7 @@ interface AddSongModalProps {
   onSongAdded: (newSong: any) => void;
   moods: any[];
   scenes: any[];
+  playlists?: any[];
 }
 
 export function AddSongModal({
@@ -26,21 +26,23 @@ export function AddSongModal({
   onSongAdded,
   moods,
   scenes,
+  playlists = [],
 }: AddSongModalProps) {
   const [url, setUrl] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploadingArt, setUploadingArt] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [analysisDone, setAnalysisDone] = useState(false);
   const [aiSummary, setAiSummary] = useState<string | null>(null);
 
-  // Form Fields (editable by Admin)
   const [formData, setFormData] = useState({
     title: "",
     artist: "",
     album: "",
     language: "Hindi",
     year: new Date().getFullYear(),
+    duration: 0,
     era: "90s",
     energy: "low",
     sourceType: "youtube",
@@ -48,8 +50,9 @@ export function AddSongModal({
     sourceUrl: "",
     thumbnailUrl: "",
     artworkUrl: "",
-    moods: ["all"],
-    sceneId: "scene-main-tapri",
+    moods: ["all"] as string[],
+    sceneId: "main-tapri",
+    playlistIds: [] as string[],
     tags: "",
     shayariText: "",
     featured: false,
@@ -86,6 +89,7 @@ export function AddSongModal({
         album: data.metadata.album || "",
         language: data.suggestions.language || "Hindi",
         year: new Date().getFullYear(),
+        duration: data.metadata.duration || 0,
         era: data.suggestions.era || "90s",
         energy: data.suggestions.energy || "low",
         sourceType: data.metadata.sourceType,
@@ -94,7 +98,8 @@ export function AddSongModal({
         thumbnailUrl: data.metadata.thumbnailUrl,
         artworkUrl: data.metadata.thumbnailUrl,
         moods: data.suggestions.moods || ["all"],
-        sceneId: data.suggestions.sceneId || "scene-main-tapri",
+        sceneId: data.suggestions.sceneId || "main-tapri",
+        playlistIds: [],
         tags: data.suggestions.tags?.join(", ") || "",
         shayariText: data.suggestions.shayari || "",
         featured: false,
@@ -107,6 +112,29 @@ export function AddSongModal({
       setError(err.message || "Analysis error occurred");
     } finally {
       setAnalyzing(false);
+    }
+  };
+
+  const handleUploadArtwork = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      setUploadingArt(true);
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("category", "artwork");
+      const res = await fetch("/api/admin/media", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || "Upload failed");
+      setFormData((prev) => ({
+        ...prev,
+        artworkUrl: data.asset.url,
+        thumbnailUrl: data.asset.url,
+      }));
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setUploadingArt(false);
     }
   };
 
@@ -123,9 +151,15 @@ export function AddSongModal({
 
       const payload = {
         ...formData,
-        tags: typeof formData.tags === "string"
-          ? formData.tags.split(",").map((t) => t.trim()).filter(Boolean)
-          : formData.tags,
+        year: formData.year ? Number(formData.year) : undefined,
+        duration: Number(formData.duration) || 0,
+        tags:
+          typeof formData.tags === "string"
+            ? formData.tags
+                .split(",")
+                .map((t) => t.trim())
+                .filter(Boolean)
+            : formData.tags,
       };
 
       const res = await fetch("/api/songs", {
@@ -151,11 +185,23 @@ export function AddSongModal({
   const toggleMood = (slug: string) => {
     setFormData((prev) => {
       const exists = prev.moods.includes(slug);
-      let updated = exists
+      const updated = exists
         ? prev.moods.filter((m) => m !== slug)
         : [...prev.moods, slug];
       if (!updated.includes("all")) updated.unshift("all");
       return { ...prev, moods: updated };
+    });
+  };
+
+  const togglePlaylist = (id: string) => {
+    setFormData((prev) => {
+      const exists = prev.playlistIds.includes(id);
+      return {
+        ...prev,
+        playlistIds: exists
+          ? prev.playlistIds.filter((p) => p !== id)
+          : [...prev.playlistIds, id],
+      };
     });
   };
 
@@ -170,7 +216,9 @@ export function AddSongModal({
             </div>
             <div>
               <h2 className="font-bold text-amber-200 text-sm">Add Song to Chai Ki Tapri</h2>
-              <p className="text-[11px] text-chai-400">AI-assisted auto-classification & metadata extractor</p>
+              <p className="text-[11px] text-chai-400">
+                Source detection, metadata extraction & AI mood classification
+              </p>
             </div>
           </div>
           <button
@@ -188,7 +236,7 @@ export function AddSongModal({
             <label className="block text-xs font-semibold text-chai-200">
               Paste Music URL (YouTube or Spotify Track)
             </label>
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <div className="relative flex-1">
                 <Link2 className="w-4 h-4 text-chai-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -203,7 +251,7 @@ export function AddSongModal({
                 type="button"
                 onClick={handleAnalyze}
                 disabled={analyzing || !url}
-                className="flex items-center gap-2 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 disabled:opacity-50 text-white px-4 py-2 rounded-lg text-xs font-semibold transition shrink-0"
+                className="flex items-center justify-center gap-2 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 disabled:opacity-50 text-white px-4 py-2 rounded-lg text-xs font-semibold transition shrink-0"
               >
                 {analyzing ? (
                   <>
@@ -234,19 +282,30 @@ export function AddSongModal({
             )}
           </div>
 
-          {/* Form details when analyzed */}
           {analysisDone && (
             <form id="song-form" onSubmit={handleSave} className="space-y-4">
-              {/* Thumbnail & Title/Artist Header */}
-              <div className="flex gap-4 p-4 rounded-xl bg-chai-950/50 border border-chai-800">
-                <div className="w-24 h-24 rounded-lg bg-chai-900 border border-chai-800 overflow-hidden relative shrink-0">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={formData.thumbnailUrl || "/scenes/main-tapri.jpg"}
-                    alt="Preview"
-                    className="w-full h-full object-cover"
-                  />
+              <div className="flex flex-col sm:flex-row gap-4 p-4 rounded-xl bg-chai-950/50 border border-chai-800">
+                <div className="space-y-2 shrink-0">
+                  <div className="w-24 h-24 rounded-lg bg-chai-900 border border-chai-800 overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={formData.artworkUrl || formData.thumbnailUrl || "/scenes/main-tapri.jpg"}
+                      alt="Preview"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <label className="cursor-pointer inline-flex items-center gap-1 text-[10px] text-amber-300 hover:text-amber-200">
+                    <Upload className="w-3 h-3" />
+                    <span>{uploadingArt ? "Uploading..." : "Upload Art"}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      onChange={handleUploadArtwork}
+                    />
+                  </label>
                 </div>
+
                 <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                   <div>
                     <label className="block text-chai-300 font-medium mb-1">Song Title *</label>
@@ -286,10 +345,28 @@ export function AddSongModal({
                       className="w-full bg-chai-900 border border-chai-800 rounded px-2.5 py-1.5 text-white"
                     />
                   </div>
+                  <div>
+                    <label className="block text-chai-300 font-medium mb-1">Release Year</label>
+                    <input
+                      type="number"
+                      value={formData.year}
+                      onChange={(e) => setFormData({ ...formData, year: Number(e.target.value) })}
+                      className="w-full bg-chai-900 border border-chai-800 rounded px-2.5 py-1.5 text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-chai-300 font-medium mb-1">Duration (sec)</label>
+                    <input
+                      type="number"
+                      value={formData.duration}
+                      onChange={(e) => setFormData({ ...formData, duration: Number(e.target.value) })}
+                      className="w-full bg-chai-900 border border-chai-800 rounded px-2.5 py-1.5 text-white"
+                    />
+                  </div>
                 </div>
               </div>
 
-              {/* Mood Selector Pills */}
+              {/* Mood Selector */}
               <div>
                 <label className="block text-xs font-semibold text-chai-200 mb-2">
                   Assigned Moods (AI Suggested)
@@ -316,7 +393,35 @@ export function AddSongModal({
                 </div>
               </div>
 
-              {/* Scene & Era */}
+              {/* Playlists */}
+              {playlists.length > 0 && (
+                <div>
+                  <label className="block text-xs font-semibold text-chai-200 mb-2">
+                    Add to Playlists
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {playlists.map((pl) => {
+                      const selected = formData.playlistIds.includes(pl._id);
+                      return (
+                        <button
+                          type="button"
+                          key={pl._id}
+                          onClick={() => togglePlaylist(pl._id)}
+                          className={`text-xs px-2.5 py-1 rounded-full border transition ${
+                            selected
+                              ? "bg-emerald-700 text-white border-emerald-500"
+                              : "bg-chai-950 text-chai-300 border-chai-800"
+                          }`}
+                        >
+                          {pl.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Scene, Era, Energy */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                 <div>
                   <label className="block text-chai-300 font-medium mb-1">Recommended Scene</label>
@@ -326,7 +431,7 @@ export function AddSongModal({
                     className="w-full bg-chai-950 border border-chai-800 rounded px-2.5 py-1.5 text-chai-200"
                   >
                     {scenes.map((sc) => (
-                      <option key={sc.slug || sc._id} value={sc.slug || sc._id}>
+                      <option key={sc.slug || sc._id} value={sc.slug}>
                         {sc.name}
                       </option>
                     ))}
@@ -348,20 +453,30 @@ export function AddSongModal({
                 </div>
 
                 <div>
-                  <label className="block text-chai-300 font-medium mb-1">Energy Level</label>
-                  <select
-                    value={formData.energy}
-                    onChange={(e) => setFormData({ ...formData, energy: e.target.value })}
-                    className="w-full bg-chai-950 border border-chai-800 rounded px-2.5 py-1.5 text-chai-200"
-                  >
-                    <option value="low">Low (Sukoon / Chill)</option>
-                    <option value="medium">Medium (Romantic / Nostalgic)</option>
-                    <option value="high">High (Desi Beats / Bhojpuri)</option>
-                  </select>
+                  <label className="block text-chai-300 font-medium mb-1">Status & Featured</label>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={formData.status}
+                      onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                      className="flex-1 bg-chai-950 border border-chai-800 rounded px-2.5 py-1.5 text-chai-200"
+                    >
+                      <option value="active">Active</option>
+                      <option value="draft">Draft</option>
+                    </select>
+                    <label className="inline-flex items-center gap-1.5 text-amber-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formData.featured}
+                        onChange={(e) =>
+                          setFormData({ ...formData, featured: e.target.checked })
+                        }
+                      />
+                      <span>Featured</span>
+                    </label>
+                  </div>
                 </div>
               </div>
 
-              {/* Tags */}
               <div className="text-xs">
                 <label className="block text-chai-300 font-medium mb-1">Tags (comma separated)</label>
                 <input
@@ -372,24 +487,10 @@ export function AddSongModal({
                   className="w-full bg-chai-950 border border-chai-800 rounded px-2.5 py-1.5 text-white"
                 />
               </div>
-
-              {/* Shayari Suggestion */}
-              <div className="text-xs">
-                <label className="block text-chai-300 font-medium mb-1">
-                  Matching Shayari (AI Suggested)
-                </label>
-                <textarea
-                  rows={2}
-                  value={formData.shayariText}
-                  onChange={(e) => setFormData({ ...formData, shayariText: e.target.value })}
-                  className="w-full bg-chai-950 border border-chai-800 rounded px-2.5 py-1.5 text-amber-200 font-devanagari"
-                />
-              </div>
             </form>
           )}
         </div>
 
-        {/* Footer */}
         <div className="p-4 border-t border-chai-800 bg-chai-950 flex items-center justify-end gap-3">
           <button
             type="button"
@@ -408,7 +509,7 @@ export function AddSongModal({
               {saving ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Saving to Tapri...</span>
+                  <span>Saving to MongoDB...</span>
                 </>
               ) : (
                 <>

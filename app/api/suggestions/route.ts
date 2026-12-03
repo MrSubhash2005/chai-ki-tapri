@@ -1,23 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
 import { TapriRepository } from "@/lib/db/repository";
-import { getAdminSession } from "@/lib/auth/jwt";
+import { requireAdminSession } from "@/lib/auth/jwt";
+import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import { isSafeAssetOrHttpUrl, sanitizeString } from "@/lib/validation/schemas";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-
-    if (!body.url || !body.url.trim()) {
+    const ip = getClientIp(req.headers);
+    const rate = checkRateLimit("public_suggestions", ip, 6, 10 * 60 * 1000);
+    if (!rate.allowed) {
       return NextResponse.json(
-        { success: false, error: "गाने का लिंक आवश्यक है (Song URL is required)" },
+        { success: false, error: "Too many suggestions submitted. Please wait shortly." },
+        { status: 429 }
+      );
+    }
+
+    const body = await req.json();
+    const url = sanitizeString(body.url, 500);
+    if (!url || !isSafeAssetOrHttpUrl(url) || !url.startsWith("http")) {
+      return NextResponse.json(
+        { success: false, error: "गाने का वैध लिंक आवश्यक है (Valid http/https Song URL is required)" },
         { status: 400 }
       );
     }
 
     const saved = await TapriRepository.createSuggestion({
-      url: body.url.trim(),
-      songName: body.songName?.trim() || "",
-      mood: body.mood?.trim() || "all",
-      message: body.message?.trim() || "",
+      url,
+      songName: sanitizeString(body.songName, 150),
+      mood: sanitizeString(body.mood, 60) || "all",
+      message: sanitizeString(body.message, 500),
     });
 
     return NextResponse.json(
@@ -30,7 +43,7 @@ export async function POST(req: NextRequest) {
     );
   } catch (error: any) {
     return NextResponse.json(
-      { success: false, error: "Failed to submit song suggestion" },
+      { success: false, error: error?.message || "Failed to submit song suggestion" },
       { status: 500 }
     );
   }
@@ -38,14 +51,15 @@ export async function POST(req: NextRequest) {
 
 export async function GET() {
   try {
-    const admin = await getAdminSession();
-    if (!admin) {
-      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    }
+    const { errorResponse } = await requireAdminSession();
+    if (errorResponse) return errorResponse;
 
     const items = await TapriRepository.getSuggestions();
     return NextResponse.json({ success: true, count: items.length, suggestions: items });
   } catch (e: any) {
-    return NextResponse.json({ success: false, error: e.message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: e?.message || "Failed to load suggestions" },
+      { status: 500 }
+    );
   }
 }

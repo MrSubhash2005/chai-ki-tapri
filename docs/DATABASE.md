@@ -1,56 +1,34 @@
-# ☕ MongoDB Setup & Architecture Guide
+# ☕ MongoDB Setup & Collections Guide
 
-This document provides a step-by-step guide to configuring MongoDB Atlas for **Chai Ki Tapri**.
+## 1. Environment Configuration
+Set `MONGODB_URI` in `.env.local` (locally) or Vercel Environment Variables:
+```env
+MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.mongodb.net/chai-ki-tapri?retryWrites=true&w=majority
+```
+Never commit `.env.local` or hardcode database passwords in source files.
 
----
+## 2. Database Collections
+- `adminusers`: Admin accounts (`name`, `username`, `email`, `passwordHash`, `role`, `tokenVersion`, `lastLoginAt`, `passwordChangedAt`).
+- `songs`: Song catalog with moods, scene, playlists, artwork, featured & publication status.
+- `moods`: Dynamic mood filters (`ALL`, `ROMANTIC`, `CHILL`, `YADEIN`, `DESI VIBES`, `BHOJPURI`, `BAARISH`, `2 AM`, `90s`, `2000s`, plus custom moods).
+- `playlists`: Curated public/private playlists with song references and cover artwork.
+- `scenes`: 8 configurable tapri scenes with lighting, rain, steam, and default mood settings.
+- `shayaris`: Hindi/English Shayari with mood mapping and daily `scheduledDate`.
+- `settings`: Global branding, logos, theme colors, SEO metadata, developer profile, social links, maintenance mode, and playback defaults (`key: "global"`).
+- `mediaassets`: Metadata for uploaded branding and artwork images.
+- `feedbacks`: Visitor feedback entries (`unread` / `reviewed` / `archived`).
+- `songsuggestions`: Visitor song suggestions (`pending` / `approved` / `rejected`).
+- `activitylogs`: Admin audit trail (`auth`, `song`, `branding`, `settings`, etc.).
 
-## 1. MongoDB Atlas Setup (Step-by-Step)
-
-1. **Create an Account**: Go to [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) and register or log in.
-2. **Create a Free Cluster**:
-   - Choose **M0 Free Tier** (Free forever).
-   - Select your preferred cloud provider (AWS, GCP, or Azure) and nearest region (e.g. `ap-south-1` for Mumbai).
-3. **Configure Database Access (User)**:
-   - Go to **Security** → **Database Access**.
-   - Click **Add New Database User**.
-   - Set Authentication Method to **Password**.
-   - Create a username (e.g. `tapri_admin`) and secure password.
-   - Assign the user role `Read and write to any database`.
-4. **Configure Network Access (IP Whitelist)**:
-   - Go to **Security** → **Network Access**.
-   - Click **Add IP Address**.
-   - Choose **Allow Access from Anywhere** (`0.0.0.0/0`) so Vercel serverless functions can connect.
-5. **Get Connection String**:
-   - Click **Connect** on your Database Cluster.
-   - Select **Drivers** (Node.js).
-   - Copy the URI, which looks like:
-     ```
-     mongodb+srv://<username>:<password>@cluster0.mongodb.net/chai-ki-tapri?retryWrites=true&w=majority
-     ```
-6. **Set Environment Variable**:
-   - In `.env.local` (local) or Vercel Environment Variables:
-     ```env
-     MONGODB_URI=mongodb+srv://tapri_admin:<your_password>@cluster0.mongodb.net/chai-ki-tapri?retryWrites=true&w=majority
-     ```
-
----
-
-## 2. Seeding Initial Data
-
-Run the automated seed command to populate standard moods, scenes, sample shayari, and curated songs:
-
+## 3. Seeding & Admin Initialization
 ```bash
+# Seed moods, 8 scenes, playlists, songs, shayari, and default branding
 npm run seed
+
+# Create or update your admin account interactively
+npm run create-admin
 ```
 
-This creates documents in:
-- `songs` (Indexed on `status`, `moods`, `sceneId`)
-- `moods` (Indexed on `slug`, `order`)
-- `scenes` (Indexed on `slug`, `active`)
-- `shayaris` (Indexed on `moodSlug`, `active`)
-
----
-
-## 3. Database Resilience & In-Memory Fallback
-
-If `MONGODB_URI` is not provided or Atlas temporarily drops connection, the app switches automatically to the internal memory cache in `lib/db/repository.ts`. The visitor never sees a raw database stack trace; instead, the application remains fully functional with fallback data.
+## 4. Persistent Writes & Health Monitoring
+- All administrative writes require an active MongoDB connection (`requireDb()`). The system never silently fakes persistence in memory.
+- View real-time connection state, ping latency, and collection counts in `/admin` → **Database & Health**.

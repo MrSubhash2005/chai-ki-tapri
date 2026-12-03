@@ -37,7 +37,7 @@ export function AajKiShayari({ shayari, onNextShayari }: AajKiShayariProps) {
 
       <div className="my-2">
         <p className="font-devanagari text-base sm:text-lg text-amber-100 font-medium leading-relaxed tracking-wide">
-          "{shayari.textHindi}"
+          &ldquo;{shayari.textHindi}&rdquo;
         </p>
         {shayari.textEnglish && (
           <p className="text-xs text-chai-300 italic mt-1.5 opacity-90">
